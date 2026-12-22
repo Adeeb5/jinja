@@ -450,9 +450,27 @@ class TestInternationalization:
         assert list(
             babel_extract(source, ("gettext", "ngettext", "_"), ["trans", ":"], {})
         ) == [
-            (3, "gettext", "Hello World", ["first"]),
-            (4, "gettext", "Hello World", ["second"]),
-            (6, "ngettext", ("%(users)s user", "%(users)s users", None), ["third"]),
+            (3, "gettext", "Hello World", ["trans first"]),
+            (4, "gettext", "Hello World", ["trans second"]),
+            (6, "ngettext", ("%(users)s user", "%(users)s users", None), [": third"]),
+        ]
+
+    def test_comment_extract_keeps_tag(self):
+        # Babel removes comment tags only when strip_comment_tags is enabled,
+        # so the extractor must return each matching comment with its tag.
+        from jinja2.ext import babel_extract
+
+        source = BytesIO(
+            b"""
+            {# Translators: same note #}
+            {{ gettext('Hello World') }}
+            {# other note #}
+            {{ gettext('Goodbye World') }}
+            """
+        )
+        assert list(babel_extract(source, ("gettext",), ["Translators:"], {})) == [
+            (3, "gettext", "Hello World", ["Translators: same note"]),
+            (5, "gettext", "Goodbye World", []),
         ]
 
     def test_extract_context(self):
